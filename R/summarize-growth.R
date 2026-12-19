@@ -21,8 +21,8 @@
 #'                   this may give you a better fit. A value of 0 means no
 #'                   trimming. Defaults to no trimming (0).
 #' @param bg_correct The background correction method to use. No background
-#'                   correction is performed for the default "none". Specifying
-#'                   "min" subtracts the smallest value in a column from all the
+#'                   correction is performed for "none". Specifying
+#'                   "min" (default) subtracts the smallest value in a column from all the
 #'                   rows in that column, and specifying "blank" subtracts
 #'                   the values from the blank vector from the data_n vector.
 #' @param blank      A vector of absorbance readings from a blank well
@@ -103,25 +103,26 @@ SummarizeGrowth <- function(data_t, data_n, t_trim = 0,
       tryCatch( {blank <- unlist(blank)},
                 error = function(e) {stop("blank is not a vector")}
       )
-      stopifnot(is.vector(blank))
+    }
+    stopifnot(is.vector(blank))
 
-      if (!is.numeric(blank)) {
-        stop("Error: The blank data must be numeric.")
-      }
-      if (length(blank) != length(data_n)) {
-        stop("Error: The input data (data_n) and the background correction data (blank) must have the same number of rows.")
-      }
+    if (!is.numeric(blank)) {
+      stop("Error: The blank data must be numeric.")
+    }
+    if (length(blank) != length(data_n)) {
+      stop("Error: The input data (data_n) and the background correction data (blank) must have the same number of rows.")
     }
   }
 
   # check t_trim parameter and set dependent variables
   if (t_trim > 0) {
-    t_max <- t_trim
-    data_n <- data_n[data_t < t_trim]
-    data_t <- data_t[data_t < t_trim]
+    idx <- data_t < t_trim
     if (bg_correct == "blank") {
-      blank <- blank[data_t < t_trim]
+      blank <- blank[idx]
     }
+    data_n <- data_n[idx]
+    data_t <- data_t[idx]
+    t_max <- if (length(data_t) > 0) min(t_trim, max(data_t, na.rm = TRUE)) else 0
   } else {
     t_max <- max(data_t, na.rm=TRUE)
   }
@@ -132,7 +133,7 @@ SummarizeGrowth <- function(data_t, data_n, t_trim = 0,
     data_n[data_n < 0] <- 0    # ensure readings are at least 0
   }
   else if (bg_correct == "min") {
-    data_n <- data_n - min(data_n)
+    data_n <- data_n - min(data_n, na.rm = TRUE)
   }
 
   tryCatch(
@@ -187,7 +188,7 @@ SummarizeGrowth <- function(data_t, data_n, t_trim = 0,
   else if (k < n0) {
     vals$note <- "questionable fit (k < n0)"
   }
-  else if (t_inflection < 0) {
+  else if (is.na(t_inflection) || t_inflection < 0) {
     vals$note <- "questionable fit"
   }
   else {

@@ -70,7 +70,15 @@ TAtInflection <- function(k, n0, r) {
     warning("Initial population size (n0) cannot be 0.")
     return(0)
   }
-  t_inflection <- log(abs(k - n0) / n0) / r
+  if (k <= n0) {
+    warning("Carrying capacity (k) must exceed initial population size (n0).")
+    return(NA_real_)
+  }
+  if (r == 0) {
+    warning("Growth rate (r) cannot be 0.")
+    return(NA_real_)
+  }
+  t_inflection <- log((k - n0) / n0) / r
   return(t_inflection)
 }
 
@@ -120,13 +128,17 @@ EmpiricalAreaUnderCurve <- function(data_t, data_n, t_trim = 0) {
     idx_to_keep <- data_t <= t_trim                # keep the early measurements
   }
   else {
-    idx_to_keep < rep(TRUE, length(data_t))       # keep all measurements
+    idx_to_keep <- rep(TRUE, length(data_t))       # keep all measurements
   }
 
   x <- data_t[idx_to_keep]
   y <- data_n[idx_to_keep]
   n <- length(x)
+  if (n < 2) {
+    return(0)
+  }
 
-  auc_e <- sum((x[2:n] - x[1:n-1]) * (y[2:n] + y[1:n-1]) /  2)
+  idx <- seq_len(n - 1)
+  auc_e <- sum((x[idx + 1] - x[idx]) * (y[idx + 1] + y[idx]) / 2)
   return(auc_e)
 }
