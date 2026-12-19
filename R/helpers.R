@@ -151,10 +151,12 @@ gcvals <- function(k, k_se, k_p, n0, n0_se, n0_p, r, r_se, r_p, sigma, df,
                    t_mid, dt, auc_l, auc_e, note) {
   val.names <- c("k", "k_se", "k_p", "n0", "n0_se", "n0_p",
                  "r", "r_se", "r_p", "sigma", "df",
-                 "t_mid", "dt", "auc_l", "auc_e", "note")
-  vals <- stats::setNames(as.list(k, k_se, k_p, n0, n0_se, n0_p, r, r_se, r_p,
-                           sigma, df, t_mid, dt,  auc_l, auc_e, note),
-                   val.names)
+                 "t_mid", "t_gen", "auc_l", "auc_e", "note")
+  vals <- stats::setNames(list(k, k_se, k_p, n0, n0_se, n0_p, r, r_se, r_p,
+                               sigma, df, t_mid, dt, auc_l, auc_e, note),
+                          val.names)
+  class(vals) <- "gcvals"
+  return(vals)
 }
 
 #' Creates an object of class gcfit.

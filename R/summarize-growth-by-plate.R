@@ -104,7 +104,7 @@ SummarizeGrowthByPlate <- function(plate,
   if (bg_correct == "blank") {
     # check that there is a column in the plate data.frame containing the blanks
     if (length(grep("blank", names(plate), ignore.case = TRUE)) != 1) {
-      stop("There must be exactly one column named 'blank' in the 'plate' data.frame if you have selected the bg_correct 'plate' option.",
+      stop("There must be exactly one column named 'blank' in the 'plate' data.frame if you have selected the bg_correct 'blank' option.",
            call. = FALSE)
     }
     # make sure "blank" column is named as expected (in lowercase)
@@ -112,8 +112,9 @@ SummarizeGrowthByPlate <- function(plate,
   }
 
   # create the output data frame
-  n <- length(plate) -
-       sum(grepl("time|plate", names(plate), ignore.case = TRUE))
+  excluded_cols <- if (bg_correct == "blank") c("time", "blank") else "time"
+  well_cols <- setdiff(names(plate), excluded_cols)
+  n <- length(well_cols)
   d_gc <- data.frame(sample = character(n),
                      k = numeric(n),
                      n0  = numeric(n),
@@ -130,13 +131,13 @@ SummarizeGrowthByPlate <- function(plate,
     grDevices::cairo_pdf(plot_file, width = 12, height = 8)
     old_par <- graphics::par(mfcol = c(8, 12), mar = c(0.25, 0.25, 0.25, 0.25))
     idx_to_plot <- length(plate$time) * 1:20 / 20
-    y_lim_max <- max(plate[,setdiff(names(plate), "time")]) -
-                 min(plate[,setdiff(names(plate), "time")])
+    y_lim_max <- max(plate[, well_cols, drop = FALSE], na.rm = TRUE) -
+                 min(plate[, well_cols, drop = FALSE], na.rm = TRUE)
   }
 
   n <- 1
   for (col_name in names(plate)) {
-    if (!col_name %in% c("time", "blank")) {
+    if (!col_name %in% excluded_cols) {
       # process just the well columns, skipping the time and blank columns
 
       if (bg_correct == "blank") {
